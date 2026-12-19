@@ -557,15 +557,26 @@ footer span { color:var(--purple); }
       <p id="gameConfigurationMessage" class="editor-note" aria-live="polite">
         Choose a game mode to continue.
       </p>
+<div id="createdGameResult" class="sport-result" hidden>
+  <h3>Game configuration created!</h3>
 
-      <div id="createdGameResult" class="sport-result" hidden>
-        <h3>Game configuration created!</h3>
-        <p id="createdGameDetails"></p>
-        <p class="editor-note">
-          This configuration is ready in this session. Saving it to your
-          online game library is a separate feature.
-        </p>
-      </div>
+  <p id="createdGameDetails"></p>
+
+  <button class="admin-button" onclick="saveConfiguredGame()">
+    Save Game to Firebase
+  </button>
+
+  <p id="sportsSaveMessage" class="save-message" aria-live="polite"></p>
+</div>
+
+<div class="manage-heading">
+  <h2>Saved Sports Games</h2>
+  <p>Your permanently saved Sports Studio configurations.</p>
+</div>
+
+<div id="savedSportsGamesList" class="manage-list">
+  <p class="editor-note">Loading saved games...</p>
+</div>
     </div>
 
   </div>
@@ -604,7 +615,11 @@ firebase.initializeApp(firebaseConfig);
 
 const auth = firebase.auth();
 const db = firebase.firestore();
+
 const gamesRef = db.collection("games");
+
+// Separate storage for Sports Studio configurations
+const sportsGamesRef = db.collection("sportsGames");
 
 /* =====================================
    STARTER GAME
@@ -748,7 +763,6 @@ function openGameManager() {
   document.getElementById("sportsStudio").hidden = true;
   document.getElementById("managementPanel").hidden = false;
 }
-
 function openSportsStudio() {
   if (!isAdmin()) return;
 
@@ -757,6 +771,7 @@ function openSportsStudio() {
   document.getElementById("sportsStudio").hidden = false;
 
   loadSportsRegistry();
+  subscribeToSportsGames();
 }
 
 function updateAdminPanel() {
@@ -857,7 +872,158 @@ function createConfiguredGame() {
     document.getElementById("gameConfigurationMessage").textContent =
       "Admin sign-in is required.";
     return;
+  }/* =====================================
+   SPORTS STUDIO FIREBASE SAVING
+===================================== */
+
+let savedSportsGames = [];
+let unsubscribeSportsGames = null;
+
+// Save the current configuration permanently
+async function saveConfiguredGame() {
+  if (!isAdmin()) {
+    document.getElementById("sportsSaveMessage").textContent =
+      "Admin sign-in is required.";
+    return;
   }
+
+  if (!lastCreatedGame) {
+    document.getElementById("sportsSaveMessage").textContent =
+      "Create a game configuration first.";
+    return;
+  }
+
+  const message = document.getElementById("sportsSaveMessage");
+
+  message.textContent = "Saving your game...";
+
+  try {
+    const savedGame = {
+      sportId: lastCreatedGame.sportId,
+      sportName: lastCreatedGame.sportName,
+      mode: lastCreatedGame.mode,
+      teams: lastCreatedGame.teams || [],
+      settings: lastCreatedGame.settings || {},
+      status: lastCreatedGame.status || "ready",
+      createdAt: Date.now(),
+      createdBy: auth.currentUser.uid
+    };
+
+    await sportsGamesRef.add(savedGame);
+
+    message.textContent =
+      "Game configuration saved successfully!";
+
+  } catch(error) {
+    console.error("Sports game save error:", error);
+
+    message.textContent =
+      "Could not save game: " + error.message;
+  }
+}
+
+// Subscribe to saved configurations
+function subscribeToSportsGames() {
+  if (!isAdmin()) return;
+
+  if (unsubscribeSportsGames) return;
+
+  unsubscribeSportsGames = sportsGamesRef.onSnapshot(
+    snapshot => {
+      savedSportsGames = snapshot.docs.map(doc => ({
+        ...doc.data(),
+        id: doc.id
+      }));
+
+      savedSportsGames.sort((a, b) =>
+        (b.createdAt || 0) - (a.createdAt || 0)
+      );
+
+      renderSavedSportsGames();
+    },
+
+    error => {
+      console.error("Could not load saved sports games:", error);
+
+      document.getElementById("savedSportsGamesList").textContent =
+        "Could not load saved games: " + error.message;
+    }
+  );
+}
+
+// Display saved configurations
+function renderSavedSportsGames() {
+  const list = document.getElementById("savedSportsGamesList");
+
+  if (!list) return;
+
+  list.innerHTML = "";
+
+  if (savedSportsGames.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "editor-note";
+    empty.textContent = "No saved sports games yet.";
+
+    list.appendChild(empty);
+    return;
+  }
+
+  savedSportsGames.forEach(game => {
+    const item = document.createElement("div");
+    item.className = "manage-item";
+
+    const information = document.createElement("div");
+
+    const name = document.createElement("strong");
+    name.textContent =
+      (game.sportName || "Unknown Sport") +
+      " — " +
+      (game.mode || "Unknown Mode");
+
+    const details = document.createElement("p");
+    details.className = "editor-note";
+
+    const date = game.createdAt
+      ? new Date(game.createdAt).toLocaleString()
+      : "Date unavailable";
+
+    details.textContent =
+      "Status: " + (game.status || "ready") +
+      " · Saved: " + date;
+
+    information.append(name, details);
+
+    const actions = document.createElement("div");
+    actions.className = "manage-item-actions";
+
+    const remove = document.createElement("button");
+    remove.className = "delete-button";
+    remove.textContent = "Delete";
+
+    remove.onclick = async () => {
+      if (!isAdmin()) return;
+
+      const confirmed = confirm(
+        "Permanently delete " +
+        (game.sportName || "this game") +
+        " (" + game.mode + ")?"
+      );
+
+      if (!confirmed) return;
+
+      try {
+        await sportsGamesRef.doc(game.id).delete();
+      } catch(error) {
+        alert("Could not delete saved game: " + error.message);
+      }
+    };
+
+    actions.appendChild(remove);
+
+    item.append(information, actions);
+    list.appendChild(item);
+  });
+}
 
   if (!window.GCXSportsEngine) {
     document.getElementById("gameConfigurationMessage").textContent =
@@ -1104,9 +1270,16 @@ async function signInAdmin() {
     setLoginMessage(error.message || "Sign-in failed.");
   }
 }
-
 async function signOutAdmin() {
+  if (unsubscribeSportsGames) {
+    unsubscribeSportsGames();
+    unsubscribeSportsGames = null;
+  }
+
+  savedSportsGames = [];
+
   await auth.signOut();
+
   showHome();
   updateAdminPanel();
 }
