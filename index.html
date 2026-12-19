@@ -101,7 +101,30 @@ function renderGallery(){const gallery=document.getElementById("gallery");galler
 function showHome(){document.getElementById("home").hidden=false;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("gameFrame").srcdoc="";currentGame=null}
 function openAdmin(){document.getElementById("home").hidden=true;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=false;updateAdminPanel();}
 function updateAdminPanel(){const allowed=isAdmin();document.getElementById("loginPanel").hidden=allowed;document.getElementById("managementPanel").hidden=!allowed;document.getElementById("adminLoginButton").textContent=allowed?"Admin panel":"Admin login";if(allowed)renderManageList()}
-function playGame(id){const game=games.find(g=>g.id===id);if(!game)return;currentGame=game;document.getElementById("home").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("player").hidden=false;document.getElementById("playingTitle").textContent=game.name;const safeCSS=(game.css||"").replace(/<\/style/gi,"<\\/style");const safeJS=(game.js||"").replace(/<\/script/gi,"<\\/script");document.getElementById("gameFrame").srcdoc=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${safeCSS}</style></head><body>${game.html||""}<script>${safeJS}<\/script></body></html>`}
+function playGame(id){
+  const game=games.find(g=>g.id===id);
+  if(!game)return;
+
+  currentGame=game;
+  document.getElementById("home").hidden=true;
+  document.getElementById("admin").hidden=true;
+  document.getElementById("player").hidden=false;
+  document.getElementById("playingTitle").textContent=game.name;
+
+  const frame=document.getElementById("gameFrame");
+
+  if(game.name.toLowerCase().includes("mr. mine")){
+    frame.removeAttribute("srcdoc");
+    frame.src="https://mrmine.com/game/";
+    return;
+  }
+
+  frame.removeAttribute("src");
+  const safeCSS=(game.css||"").replace(/<\/style/gi,"<\\/style");
+  const safeJS=(game.js||"").replace(/<\/script/gi,"<\\/script");
+
+  frame.srcdoc=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${safeCSS}</style></head><body>${game.html||""}<script>${safeJS}<\/script></body></html>`;
+}
 function fullscreenGame(){const frame=document.getElementById("gameFrame");if(frame.requestFullscreen)frame.requestFullscreen()}
 async function signInAdmin(){const email=document.getElementById("adminEmail").value.trim(),password=document.getElementById("adminPassword").value;setLoginMessage("Signing in...");try{const result=await auth.signInWithEmailAndPassword(email,password);if(!isAdmin(result.user)){await auth.signOut();setLoginMessage("This account is not authorized to manage GraphCalcX.");return}setLoginMessage("Signed in.");await seedStarterIfEmpty();updateAdminPanel();}catch(error){setLoginMessage(error.message||"Sign-in failed.")}}
 async function signOutAdmin(){await auth.signOut();showHome();updateAdminPanel()}
