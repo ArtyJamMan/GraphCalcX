@@ -83,5 +83,20 @@ const GCXSportsEngine = (() => {
   };
 
 })();
-
+// Built-in sport: Basketball
+GCXSportsEngine.registerSport({
+  id: "basketball",
+  name: "Basketball",
+  category: "team sport",
+  playersPerTeam: 5,
+  gameModes: ["5v5", "3v3", "1v1"],
+  rules: {
+    scoring: {
+      freeThrow: 1,
+      insideThreePointLine: 2,
+      outsideThreePointLine: 3
+    },
+    timed: true
+  }
+});
 window.GCXSportsEngine = GCXSportsEngine;
