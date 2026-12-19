@@ -68,6 +68,10 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
 <div class="editor"><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Your admin email"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Your password"><div class="editor-actions"><button class="admin-button" onclick="signInAdmin()">Sign in</button></div><p id="loginMessage" class="save-message" aria-live="polite"></p></div>
 </div>
 <div id="managementPanel" class="editor" hidden>
+  <div class="sports-navigation">
+  <button class="admin-button" onclick="openGameManager()">Game Manager</button>
+  <button class="admin-button" onclick="openSportsStudio()">Sports Studio</button>
+</div>
   <h1 id="gameFormTitle">Add a game<span>.</span></h1>
 
   <label for="gameName">Game name</label>
@@ -96,7 +100,35 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
     <p>Remove or edit games from your library here.</p>
   </div>
 
-  <div id="manageList" class="manage-list"></div>
+   <div id="manageList" class="manage-list"></div>
+</div>
+
+<!-- GRAPHCALCX SPORTS STUDIO -->
+<div id="sportsStudio" class="editor" hidden>
+  <h1>GraphCalcX Sports Studio<span>.</span></h1>
+  <button class="admin-button" onclick="openGameManager()">
+  ← Back to Game Manager
+</button>
+  <p class="editor-note">
+    Create and manage sports games using the GraphCalcX sports framework.
+  </p>
+
+  <div class="manage-heading">
+    <h2>Choose a sport</h2>
+    <p>Select a template to begin building your game.</p>
+  </div>
+
+  <div class="sports-grid">
+    <button class="admin-button" onclick="selectSport('basketball')">Basketball</button>
+    <button class="admin-button" onclick="selectSport('football')">Football</button>
+    <button class="admin-button" onclick="selectSport('soccer')">Soccer</button>
+    <button class="admin-button" onclick="selectSport('baseball')">Baseball</button>
+    <button class="admin-button" onclick="selectSport('hockey')">Hockey</button>
+  </div>
+
+  <div id="sportsStudioMessage" class="editor-note">
+    Choose a sport to begin.
+  </div>
 </div>
 
 </section>
@@ -172,6 +204,19 @@ function renderManageList(){
 }
 
 function showHome(){document.getElementById("home").hidden=false;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("gameFrame").srcdoc="";currentGame=null}
+  function openSportsStudio(){
+  document.getElementById("loginPanel").hidden=true;
+  document.getElementById("managementPanel").hidden=true;
+  document.getElementById("sportsStudio").hidden=false;
+}
+function openGameManager(){
+  document.getElementById("sportsStudio").hidden=true;
+  document.getElementById("managementPanel").hidden=false;
+}
+function selectSport(sport){
+  document.getElementById("sportsStudioMessage").textContent =
+    "You selected " + sport + ". The " + sport + " game template is coming soon!";
+}
 function openAdmin(){document.getElementById("home").hidden=true;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=false;updateAdminPanel();}
 function updateAdminPanel(){const allowed=isAdmin();document.getElementById("loginPanel").hidden=allowed;document.getElementById("managementPanel").hidden=!allowed;document.getElementById("adminLoginButton").textContent=allowed?"Admin panel":"Admin login";if(allowed)renderManageList()}
 function playGame(id){
