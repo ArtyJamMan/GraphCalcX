@@ -127,6 +127,61 @@ let games=[],currentGame=null,unsubscribeGames=null,adminUser=null,editingGameId
 function isAdmin(user=auth.currentUser){return !!user&&user.uid===ADMIN_UID}
 function setLoginMessage(msg){document.getElementById("loginMessage").textContent=msg}
 function renderGallery(){const gallery=document.getElementById("gallery");gallery.innerHTML="";document.getElementById("gameCount").textContent=games.length+(games.length===1?" game":" games");document.getElementById("emptyMessage").hidden=games.length!==0;games.forEach(game=>{const card=document.createElement("article");card.className="game-card";const thumb=document.createElement("div");thumb.className="thumbnail";if(game.thumbnail){const img=document.createElement("img");img.src=game.thumbnail;img.alt=game.name+" thumbnail";img.onerror=()=>{thumb.innerHTML="";thumb.textContent=game.emoji||"🎮"};thumb.appendChild(img)}else thumb.textContent=game.emoji||"🎮";const info=document.createElement("div");info.className="card-info";const title=document.createElement("h3");title.textContent=game.name;const play=document.createElement("button");play.className="play-button";play.textContent="▶ Play Game";play.onclick=()=>playGame(game.id);info.append(title,play);card.append(thumb,info);gallery.appendChild(card)});if(isAdmin())renderManageList()}
+function renderManageList(){
+  const list=document.getElementById("manageList");
+  if(!list)return;
+
+  list.innerHTML="";
+
+  games.forEach(game=>{
+    const item=document.createElement("div");
+    item.className="manage-item";
+
+    const name=document.createElement("strong");
+    name.textContent=game.name;
+
+    const edit=document.createElement("button");
+    edit.textContent="Edit";
+    edit.onclick=()=>{
+      if(!isAdmin())return;
+
+      document.getElementById("gameName").value=game.name||"";
+      document.getElementById("gameThumb").value=game.thumbnail||"";
+      document.getElementById("gameHTML").value=game.html||"";
+      document.getElementById("gameCSS").value=game.css||"";
+      document.getElementById("gameJS").value=game.js||"";
+
+      editingGameId=game.id;
+
+      document.getElementById("gameFormTitle").textContent="Edit a game";
+      document.getElementById("saveGameButton").textContent="Save Changes";
+
+      document.getElementById("gameFormTitle").scrollIntoView({
+        behavior:"smooth",
+        block:"start"
+      });
+    };
+
+    const remove=document.createElement("button");
+    remove.className="delete-button";
+    remove.textContent="Remove";
+
+    remove.onclick=async()=>{
+      if(!isAdmin())return;
+      if(!confirm("Remove "+game.name+" from your library?"))return;
+
+      try{
+        await gamesRef.doc(game.id).delete();
+      }catch(error){
+        alert("Could not remove game: "+error.message);
+      }
+    };
+
+    item.append(name,edit,remove);
+    list.appendChild(item);
+  });
+}
+
 function showHome(){document.getElementById("home").hidden=false;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("gameFrame").srcdoc="";currentGame=null}
 function openAdmin(){document.getElementById("home").hidden=true;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=false;updateAdminPanel();}
 function updateAdminPanel(){const allowed=isAdmin();document.getElementById("loginPanel").hidden=allowed;document.getElementById("managementPanel").hidden=!allowed;document.getElementById("adminLoginButton").textContent=allowed?"Admin panel":"Admin login";if(allowed)renderManageList()}
