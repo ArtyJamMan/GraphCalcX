@@ -327,6 +327,12 @@ button { cursor:pointer; }
 
 .sport-result h3 { margin-top:0; }
 
+.divider {
+  height:1px;
+  background:var(--border);
+  margin:20px 0;
+}
+
 footer {
   border-top:1px solid var(--border);
   padding:25px 0;
@@ -539,6 +545,7 @@ footer span { color:var(--purple); }
       Choose a sport to begin.
     </div>
 
+    <!-- SPORT CONFIGURATION -->
     <div id="sportConfiguration" hidden>
       <div class="divider"></div>
 
@@ -557,30 +564,32 @@ footer span { color:var(--purple); }
       <p id="gameConfigurationMessage" class="editor-note" aria-live="polite">
         Choose a game mode to continue.
       </p>
-<div id="createdGameResult" class="sport-result" hidden>
-  <h3>Game configuration created!</h3>
 
-  <p id="createdGameDetails"></p>
+      <div id="createdGameResult" class="sport-result" hidden>
+        <h3>Game configuration created!</h3>
 
-  <button class="admin-button" onclick="saveConfiguredGame()">
-    Save Game to Firebase
-  </button>
+        <p id="createdGameDetails"></p>
 
-  <p id="sportsSaveMessage" class="save-message" aria-live="polite"></p>
-</div>
+        <button class="admin-button" onclick="saveConfiguredGame()">
+          Save Game to Firebase
+        </button>
 
-<div class="manage-heading">
-  <h2>Saved Sports Games</h2>
-  <p>Your permanently saved Sports Studio configurations.</p>
-</div>
+        <p id="sportsSaveMessage" class="save-message" aria-live="polite"></p>
+      </div>
+    </div>
+    <!-- END SPORT CONFIGURATION -->
 
-<div id="savedSportsGamesList" class="manage-list">
-  <p class="editor-note">Loading saved games...</p>
-</div>
+    <!-- SAVED SPORTS GAMES: OUTSIDE SPORT CONFIGURATION -->
+    <div class="manage-heading">
+      <h2>Saved Sports Games</h2>
+      <p>Your permanently saved Sports Studio configurations.</p>
+    </div>
+
+    <div id="savedSportsGamesList" class="manage-list">
+      <p class="editor-note">Loading saved games...</p>
     </div>
 
   </div>
-
 </section>
 
 </main>
@@ -617,8 +626,6 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 const gamesRef = db.collection("games");
-
-// Separate storage for Sports Studio configurations
 const sportsGamesRef = db.collection("sportsGames");
 
 /* =====================================
@@ -725,6 +732,9 @@ let editingGameId = null;
 let selectedSportId = null;
 let lastCreatedGame = null;
 
+let savedSportsGames = [];
+let unsubscribeSportsGames = null;
+
 /* =====================================
    ADMIN ACCESS
 ===================================== */
@@ -763,6 +773,7 @@ function openGameManager() {
   document.getElementById("sportsStudio").hidden = true;
   document.getElementById("managementPanel").hidden = false;
 }
+
 function openSportsStudio() {
   if (!isAdmin()) return;
 
@@ -853,6 +864,7 @@ function selectSport(sportId) {
     "Choose a game mode to continue.";
 
   document.getElementById("createdGameResult").hidden = true;
+  document.getElementById("sportsSaveMessage").textContent = "";
 
   const modeSelect = document.getElementById("gameModeSelect");
 
@@ -872,14 +884,54 @@ function createConfiguredGame() {
     document.getElementById("gameConfigurationMessage").textContent =
       "Admin sign-in is required.";
     return;
-  }/* =====================================
+  }
+
+  if (!window.GCXSportsEngine) {
+    document.getElementById("gameConfigurationMessage").textContent =
+      "The sports engine is unavailable.";
+    return;
+  }
+
+  const mode = document.getElementById("gameModeSelect").value;
+
+  if (!selectedSportId) {
+    document.getElementById("gameConfigurationMessage").textContent =
+      "Please select a sport first.";
+    return;
+  }
+
+  if (!mode) {
+    document.getElementById("gameConfigurationMessage").textContent =
+      "Please select a game mode.";
+    return;
+  }
+
+  try {
+    const game = GCXSportsEngine.createGame({
+      sportId:selectedSportId,
+      mode:mode
+    });
+
+    lastCreatedGame = game;
+
+    document.getElementById("gameConfigurationMessage").textContent =
+      "Your game configuration was created successfully!";
+
+    document.getElementById("createdGameDetails").textContent =
+      game.sportName + " — " + game.mode + " — Status: " + game.status;
+
+    document.getElementById("createdGameResult").hidden = false;
+
+  } catch(error) {
+    document.getElementById("gameConfigurationMessage").textContent =
+      "Could not create game: " + error.message;
+  }
+}
+
+/* =====================================
    SPORTS STUDIO FIREBASE SAVING
 ===================================== */
 
-let savedSportsGames = [];
-let unsubscribeSportsGames = null;
-
-// Save the current configuration permanently
 async function saveConfiguredGame() {
   if (!isAdmin()) {
     document.getElementById("sportsSaveMessage").textContent =
@@ -894,7 +946,6 @@ async function saveConfiguredGame() {
   }
 
   const message = document.getElementById("sportsSaveMessage");
-
   message.textContent = "Saving your game...";
 
   try {
@@ -922,7 +973,6 @@ async function saveConfiguredGame() {
   }
 }
 
-// Subscribe to saved configurations
 function subscribeToSportsGames() {
   if (!isAdmin()) return;
 
@@ -951,7 +1001,6 @@ function subscribeToSportsGames() {
   );
 }
 
-// Display saved configurations
 function renderSavedSportsGames() {
   const list = document.getElementById("savedSportsGamesList");
 
@@ -1023,48 +1072,6 @@ function renderSavedSportsGames() {
     item.append(information, actions);
     list.appendChild(item);
   });
-}
-
-  if (!window.GCXSportsEngine) {
-    document.getElementById("gameConfigurationMessage").textContent =
-      "The sports engine is unavailable.";
-    return;
-  }
-
-  const mode = document.getElementById("gameModeSelect").value;
-
-  if (!selectedSportId) {
-    document.getElementById("gameConfigurationMessage").textContent =
-      "Please select a sport first.";
-    return;
-  }
-
-  if (!mode) {
-    document.getElementById("gameConfigurationMessage").textContent =
-      "Please select a game mode.";
-    return;
-  }
-
-  try {
-    const game = GCXSportsEngine.createGame({
-      sportId:selectedSportId,
-      mode:mode
-    });
-
-    lastCreatedGame = game;
-
-    document.getElementById("gameConfigurationMessage").textContent =
-      "Your game configuration was created successfully!";
-
-    document.getElementById("createdGameDetails").textContent =
-      game.sportName + " — " + game.mode + " — Status: " + game.status;
-
-    document.getElementById("createdGameResult").hidden = false;
-
-  } catch(error) {
-    document.getElementById("gameConfigurationMessage").textContent =
-      "Could not create game: " + error.message;
-  }
 }
 
 /* =====================================
@@ -1270,6 +1277,7 @@ async function signInAdmin() {
     setLoginMessage(error.message || "Sign-in failed.");
   }
 }
+
 async function signOutAdmin() {
   if (unsubscribeSportsGames) {
     unsubscribeSportsGames();
