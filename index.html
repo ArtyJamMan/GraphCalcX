@@ -59,7 +59,7 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
 <section id="player" hidden>
 <button class="back-button" onclick="showHome()">← Back to games</button>
 <div class="player-heading"><div><p class="eyebrow">NOW PLAYING</p><h1 id="playingTitle">Game</h1></div><button class="admin-button" onclick="fullscreenGame()">⛶ Fullscreen</button></div>
-<div class="game-frame"><iframe id="gameFrame" title="Game player" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen"></iframe></div>
+<div class="game-frame"><iframe id="gameFrame" title="Game player" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-popups" allow="fullscreen; autoplay; clipboard-read; clipboard-write"></iframe></div>
 </section>
 <section id="admin" hidden>
 <button class="back-button" onclick="showHome()">← Back to library</button>
