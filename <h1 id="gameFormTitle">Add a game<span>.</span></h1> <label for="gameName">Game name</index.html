@@ -67,16 +67,45 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
 <div class="welcome"><p class="eyebrow">PRIVATE ACCESS</p><h1>Admin <span>login.</span></h1><p class="subtitle">Sign in with your authorized GraphCalcX account.</p></div>
 <div class="editor"><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Your admin email"><label for="adminPassword">Password</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Your password"><div class="editor-actions"><button class="admin-button" onclick="signInAdmin()">Sign in</button></div><p id="loginMessage" class="save-message" aria-live="polite"></p></div>
 </div>
-<div id="managementPanel" hidden>
-<div class="welcome"><p class="eyebrow">SIGNED IN AS ADMIN</p><h1>Add a game<span>.</span></h1><p class="subtitle">Games are saved online and shared with every visitor.</p><button class="secondary-button" onclick="signOutAdmin()">Sign out</button></div>
-<div class="editor">
+<div id="managementPanel" class="editor" hidden>
+  <h1 id="gameFormTitle">Add a game<span>.</span></h1>
+
+  <label for="gameName">Game name</label>
+  <input id="gameName" placeholder="Example: Space Adventure">
+
+  <label for="gameThumb">Thumbnail image URL (optional)</label>
+  <input id="gameThumb" placeholder="https://example.com/image.png">
+
+  <p class="editor-note">Leave the thumbnail blank to use a purple game thumbnail.</p>
+
+  <label for="gameHTML">HTML code</label>
+  <textarea id="gameHTML" spellcheck="false" placeholder="Paste your game's HTML here..."></textarea>
+
+  <label for="gameCSS">CSS code</label>
+  <textarea id="gameCSS" spellcheck="false" placeholder="Paste your game's CSS here..."></textarea>
+
+  <label for="gameJS">JavaScript code</label>
+  <textarea id="gameJS" spellcheck="false" placeholder="Paste your game's JavaScript here..."></textarea>
+
+  <button id="saveGameButton" class="admin-button" onclick="addGame()">Publish Game</button>
+
+  <p id="saveMessage" class="save-message" aria-live="polite"></p>
+
+  <div class="manage-heading">
+    <h2>Manage games</h2>
+    <p>Remove or edit games from your library here.</p>
+  </div>
+
+  <div id="manageList" class="manage-list"></div>
+</div>
+<h1 id="gameFormTitle">Add a game<span>.</span></h1>
 <label for="gameName">Game name</label><input id="gameName" placeholder="Example: Space Adventure">
 <label for="gameThumb">Thumbnail image URL (optional)</label><input id="gameThumb" placeholder="https://example.com/image.png">
 <p class="editor-note">Leave the thumbnail blank to use a purple game thumbnail.</p>
 <label for="gameHTML">HTML code</label><textarea id="gameHTML" spellcheck="false" placeholder="Paste your game's HTML here..."></textarea>
 <label for="gameCSS">CSS code</label><textarea id="gameCSS" spellcheck="false" placeholder="Paste your game's CSS here..."></textarea>
 <label for="gameJS">JavaScript code</label><textarea id="gameJS" spellcheck="false" placeholder="Paste your game's JavaScript here..."></textarea>
-<div class="editor-actions"><button class="admin-button" onclick="addGame()">Save Game</button><button class="secondary-button" onclick="clearEditor()">Clear</button></div>
+<button id="saveGameButton" class="admin-button" onclick="addGame()">Publish Game</button>
 <p id="saveMessage" class="save-message" aria-live="polite"></p>
 </div>
 <div class="manage-heading"><h2>Manage games</h2><p>Remove games from your library here.</p></div><div id="manageList" class="manage-list"></div>
@@ -94,7 +123,7 @@ const ADMIN_UID="WyqMJe5hUTO35OxO8vLq4umgzwx1";
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),db=firebase.firestore(),gamesRef=db.collection("games");
 const starterGame={id:"starter-neon-dodge",name:"Neon Dodge",emoji:"⚡",thumbnail:"",html:`<div class="game"><h1>NEON DODGE</h1><p>Move with the arrow keys. Avoid the falling blocks!</p><div id="arena"><div id="player"></div></div><h2 id="score">Score: 0</h2><button onclick="startGame()">Start / Restart</button></div>`,css:`body{margin:0;background:#100d18;color:white;font-family:Arial;text-align:center}.game{padding:15px}#arena{width:min(90%,400px);height:300px;background:#21152f;border:2px solid #a855f7;margin:15px auto;position:relative;overflow:hidden}#player{position:absolute;bottom:10px;left:180px;width:30px;height:30px;background:#c084fc;border-radius:6px}.enemy{position:absolute;width:25px;height:25px;background:#ff497c;border-radius:5px;top:0}button{background:#a855f7;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer}`,js:`let score=0,running=false,playerX=180,animation,lastSpawn=0,enemies=[];const arena=document.getElementById("arena"),player=document.getElementById("player");document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")playerX-=20;if(e.key==="ArrowRight")playerX+=20;playerX=Math.max(0,Math.min(arena.clientWidth-30,playerX));player.style.left=playerX+"px"});function startGame(){cancelAnimationFrame(animation);enemies.forEach(enemy=>enemy.el.remove());enemies=[];score=0;running=true;playerX=arena.clientWidth/2-15;player.style.left=playerX+"px";document.getElementById("score").textContent="Score: 0";lastSpawn=0;loop(0)}function loop(time){if(!running)return;if(time-lastSpawn>650){const el=document.createElement("div");el.className="enemy";const x=Math.random()*(arena.clientWidth-25);el.style.left=x+"px";arena.appendChild(el);enemies.push({el,x,y:0});lastSpawn=time}enemies=enemies.filter(enemy=>{enemy.y+=3;enemy.el.style.top=enemy.y+"px";const hit=enemy.y+25>260&&enemy.y<290&&enemy.x<playerX+30&&enemy.x+25>playerX;if(hit){running=false;document.getElementById("score").textContent="Game Over! Final score: "+score;enemy.el.remove();return false}if(enemy.y>arena.clientHeight){enemy.el.remove();score++;document.getElementById("score").textContent="Score: "+score;return false}return true});if(running)animation=requestAnimationFrame(loop)}`};
-let games=[],currentGame=null,unsubscribeGames=null,adminUser=null;
+let games=[],currentGame=null,unsubscribeGames=null,adminUser=null,editingGameId=null;
 function isAdmin(user=auth.currentUser){return !!user&&user.uid===ADMIN_UID}
 function setLoginMessage(msg){document.getElementById("loginMessage").textContent=msg}
 function renderGallery(){const gallery=document.getElementById("gallery");gallery.innerHTML="";document.getElementById("gameCount").textContent=games.length+(games.length===1?" game":" games");document.getElementById("emptyMessage").hidden=games.length!==0;games.forEach(game=>{const card=document.createElement("article");card.className="game-card";const thumb=document.createElement("div");thumb.className="thumbnail";if(game.thumbnail){const img=document.createElement("img");img.src=game.thumbnail;img.alt=game.name+" thumbnail";img.onerror=()=>{thumb.innerHTML="";thumb.textContent=game.emoji||"🎮"};thumb.appendChild(img)}else thumb.textContent=game.emoji||"🎮";const info=document.createElement("div");info.className="card-info";const title=document.createElement("h3");title.textContent=game.name;const play=document.createElement("button");play.className="play-button";play.textContent="▶ Play Game";play.onclick=()=>playGame(game.id);info.append(title,play);card.append(thumb,info);gallery.appendChild(card)});if(isAdmin())renderManageList()}
@@ -130,9 +159,108 @@ async function signInAdmin(){const email=document.getElementById("adminEmail").v
 async function signOutAdmin(){await auth.signOut();showHome();updateAdminPanel()}
 async function seedStarterIfEmpty(){if(!isAdmin())return;const snap=await gamesRef.limit(1).get();if(snap.empty){await gamesRef.doc(starterGame.id).set(starterGame)}}
 function subscribeToGames(){if(unsubscribeGames)unsubscribeGames();unsubscribeGames=gamesRef.onSnapshot(snapshot=>{if(snapshot.empty){games=[starterGame]}else{games=snapshot.docs.map(doc=>({...doc.data(),id:doc.id})).sort((a,b)=>(a.name||"").localeCompare(b.name||""))}renderGallery()},error=>{console.error(error);games=[starterGame];renderGallery();document.getElementById("emptyMessage").textContent="Could not load the online game library. Please try again later."})}
-async function addGame(){if(!isAdmin()){alert("Admin sign-in required.");return}const name=document.getElementById("gameName").value.trim(),html=document.getElementById("gameHTML").value,css=document.getElementById("gameCSS").value,js=document.getElementById("gameJS").value,thumbnail=document.getElementById("gameThumb").value.trim(),message=document.getElementById("saveMessage");if(!name){message.textContent="Please enter a game name.";return}if(!html&&!js){message.textContent="Please paste some HTML or JavaScript game code.";return}if(thumbnail&&!/^https?:\/\//i.test(thumbnail)){message.textContent="Thumbnail must be an HTTP or HTTPS image URL.";return}const id="game-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);try{await gamesRef.doc(id).set({id,name,thumbnail,emoji:"🎮",html,css,js});clearEditor();message.textContent="Game successfully published to the shared library!"}catch(error){message.textContent="Could not save: "+error.message}}
-function clearEditor(){["gameName","gameThumb","gameHTML","gameCSS","gameJS"].forEach(id=>document.getElementById(id).value="");document.getElementById("saveMessage").textContent=""}
-function renderManageList(){const list=document.getElementById("manageList");if(!list)return;list.innerHTML="";games.forEach(game=>{const item=document.createElement("div");item.className="manage-item";const name=document.createElement("strong");name.textContent=game.name;const remove=document.createElement("button");remove.className="delete-button";remove.textContent="Remove";remove.onclick=async()=>{if(!isAdmin())return;if(!confirm("Remove "+game.name+" from your library?"))return;try{await gamesRef.doc(game.id).delete()}catch(error){alert("Could not remove game: "+error.message)}};item.append(name,remove);list.appendChild(item)})}
+async function addGame(){
+  if(!isAdmin()){
+    alert("Admin sign-in required.");
+    return;
+  }
+
+  const name=document.getElementById("gameName").value.trim();
+  const html=document.getElementById("gameHTML").value;
+  const css=document.getElementById("gameCSS").value;
+  const js=document.getElementById("gameJS").value;
+  const thumbnail=document.getElementById("gameThumb").value.trim();
+  const message=document.getElementById("saveMessage");
+
+  if(!name){
+    message.textContent="Please enter a game name.";
+    return;
+  }
+
+  if(!html&&!js){
+    message.textContent="Please paste some HTML or JavaScript game code.";
+    return;
+  }
+
+  if(thumbnail&&!/^https?:\/\//i.test(thumbnail)){
+    message.textContent="Thumbnail must be an HTTP or HTTPS image URL.";
+    return;
+  }
+
+  try{
+    if(editingGameId){
+      await gamesRef.doc(editingGameId).update({
+        name,thumbnail,html,css,js
+      });
+      clearEditor();
+      message.textContent="Game successfully updated!";
+    }else{
+      const id="game-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+      await gamesRef.doc(id).set({
+        id,name,thumbnail,emoji:"🎮",html,css,js
+      });
+      clearEditor();
+      message.textContent="Game successfully published to the shared library!";
+    }
+  }catch(error){
+    message.textContent="Could not save: "+error.message;
+  }
+}
+function clearEditor(){
+  ["gameName","gameThumb","gameHTML","gameCSS","gameJS"].forEach(id=>{
+    document.getElementById(id).value="";
+  });
+
+  editingGameId=null;
+
+  document.getElementById("saveMessage").textContent="";
+  document.getElementById("gameFormTitle").textContent="Add a game";
+  document.getElementById("saveGameButton").textContent="Publish Game";
+}
+function renderManageList(){
+  const list=document.getElementById("manageList");
+  if(!list)return;
+  list.innerHTML="";
+
+  games.forEach(game=>{
+    const item=document.createElement("div");
+    item.className="manage-item";
+
+    const name=document.createElement("strong");
+    name.textContent=game.name;
+
+    const edit=document.createElement("button");
+    edit.textContent="Edit";
+    edit.onclick=()=>{
+      if(!isAdmin())return;
+      document.getElementById("gameName").value=game.name||"";
+     document.getElementById("gameThumb").value=game.thumbnail||"";
+      document.getElementById("gameHTML").value=game.html||"";
+      document.getElementById("gameCSS").value=game.css||"";
+      document.getElementById("gameJS").value=game.js||"";
+      editingGameId=game.id;
+      document.getElementById("gameFormTitle").textContent="Edit a game";
+      document.getElementById("saveGameButton").textContent="Save Changes";
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+
+    const remove=document.createElement("button");
+    remove.className="delete-button";
+    remove.textContent="Remove";
+    remove.onclick=async()=>{
+      if(!isAdmin())return;
+      if(!confirm("Remove "+game.name+" from your library?"))return;
+      try{
+        await gamesRef.doc(game.id).delete();
+      }catch(error){
+        alert("Could not remove game: "+error.message);
+      }
+    };
+
+    item.append(name,edit,remove);
+    list.appendChild(item);
+  });
+}
 auth.onAuthStateChanged(user=>{adminUser=isAdmin(user)?user:null;updateAdminPanel();if(user&&!isAdmin(user))auth.signOut();});
 subscribeToGames();renderGallery();showHome();
 </script>
