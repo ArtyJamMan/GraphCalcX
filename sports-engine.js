@@ -125,4 +125,15 @@ GCXSportsEngine.registerSport({
     timed: true
   }
 });
+// Built-in custom sport: Dodgeball
+GCXSportsEngine.registerSport({
+  id: "dodgeball",
+  name: "Dodgeball",
+  category: "team sport",
+  playersPerTeam: 6,
+  gameModes: ["6v6", "3v3"],
+  rules: {
+    timed: true
+  }
+});
 window.GCXSportsEngine = GCXSportsEngine;
