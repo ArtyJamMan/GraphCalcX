@@ -118,13 +118,9 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
     <p>Select a template to begin building your game.</p>
   </div>
 
-  <div class="sports-grid">
-    <button class="admin-button" onclick="selectSport('basketball')">Basketball</button>
-    <button class="admin-button" onclick="selectSport('football')">Football</button>
-    <button class="admin-button" onclick="selectSport('soccer')">Soccer</button>
-    <button class="admin-button" onclick="selectSport('baseball')">Baseball</button>
-    <button class="admin-button" onclick="selectSport('hockey')">Hockey</button>
-  </div>
+ <div class="sports-grid" id="sportsRegistryGrid">
+  <p>Loading registered sports...</p>
+</div>
 
   <div id="sportsStudioMessage" class="editor-note">
     Choose a sport to begin.
@@ -208,7 +204,7 @@ function showHome(){document.getElementById("home").hidden=false;document.getEle
   document.getElementById("loginPanel").hidden=true;
   document.getElementById("managementPanel").hidden=true;
   document.getElementById("sportsStudio").hidden=false;
-}
+loadSportsRegistry();}
 function openGameManager(){
   document.getElementById("sportsStudio").hidden=true;
   document.getElementById("managementPanel").hidden=false;
@@ -216,6 +212,25 @@ function openGameManager(){
 function selectSport(sport){
   document.getElementById("sportsStudioMessage").textContent =
     "You selected " + sport + ". The " + sport + " game template is coming soon!";
+}
+  function loadSportsRegistry(){
+  const grid = document.getElementById("sportsRegistryGrid");
+
+  if (!grid || !window.GCXSportsEngine) return;
+
+  const sports = GCXSportsEngine.listSports();
+
+  grid.innerHTML = "";
+
+  sports.forEach(sport => {
+    const button = document.createElement("button");
+
+    button.className = "admin-button";
+    button.textContent = sport.name;
+    button.onclick = () => selectSport(sport.id);
+
+    grid.appendChild(button);
+  });
 }
 function openAdmin(){document.getElementById("home").hidden=true;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=false;updateAdminPanel();}
 function updateAdminPanel(){const allowed=isAdmin();document.getElementById("loginPanel").hidden=allowed;document.getElementById("managementPanel").hidden=!allowed;document.getElementById("adminLoginButton").textContent=allowed?"Admin panel":"Admin login";if(allowed)renderManageList()}
