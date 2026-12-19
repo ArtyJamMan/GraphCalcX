@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GraphCalcX — Your Personal Arcade</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{--bg:#100d18;--panel:#1b1527;--purple:#a855f7;--bright:#c084fc;--text:#f5f0ff;--muted:#a49aaf;--border:#332541}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer}.app{max-width:1200px;margin:auto;padding:0 28px}
+.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.brand{color:white;text-decoration:none;font-size:25px;font-weight:800;letter-spacing:-1.5px}.brand span,.welcome h1 span{color:var(--purple)}
+.admin-button{background:var(--purple);color:white;border:0;border-radius:8px;padding:12px 17px;font-weight:700;transition:.2s}
+.admin-button:hover{background:var(--bright);transform:translateY(-2px)}
+.welcome{padding:65px 0 45px}.eyebrow{color:var(--bright);font-size:11px;font-weight:800;letter-spacing:2px}
+.welcome h1,.player-heading h1{font-size:clamp(32px,5vw,48px);margin:12px 0;letter-spacing:-2px}
+.subtitle{color:var(--muted);font-size:15px}.gallery-heading,.player-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.gallery-heading h2,.manage-heading h2{font-size:19px}.gallery-heading span{color:var(--muted);font-size:13px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px;padding-bottom:70px}
+.game-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:.2s}
+.game-card:hover{border-color:var(--purple);transform:translateY(-4px)}
+.thumbnail{width:100%;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#35145b,#171024);font-size:55px;overflow:hidden}
+.thumbnail img{width:100%;height:100%;object-fit:cover}.card-info{padding:15px}.card-info h3{font-size:15px;margin:0 0 12px}
+.play-button{background:#352047;border:1px solid #55346f;color:#dfbaff;border-radius:7px;padding:9px;width:100%;font-weight:600}
+.play-button:hover{background:var(--purple);color:white}.empty{color:var(--muted);padding:40px 0;text-align:center}
+.back-button,.secondary-button{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:7px;padding:10px 14px;margin-top:25px}
+.back-button:hover,.secondary-button:hover{border-color:var(--purple)}
+.game-frame{background:#08070b;border:1px solid var(--border);border-radius:12px;overflow:hidden;height:min(70vh,650px);min-height:350px}
+.game-frame iframe{width:100%;height:100%;border:0;background:white}
+.editor{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.editor label{font-size:13px;font-weight:700;margin-top:8px}
+.editor input,.editor textarea{background:#100d18;color:white;border:1px solid var(--border);border-radius:7px;padding:12px;width:100%;outline:none}
+.editor input:focus,.editor textarea:focus{border-color:var(--purple)}
+.editor textarea{min-height:130px;resize:vertical;font-family:monospace;font-size:13px}
+.editor-note,.manage-heading p{font-size:12px;color:var(--muted);margin:0}
+.editor-actions{display:flex;gap:10px;margin-top:10px}.save-message{color:var(--bright);font-size:13px}
+.manage-heading{margin-top:45px}.manage-list{display:grid;gap:10px;margin:20px 0 70px}
+.manage-item{background:var(--panel);border:1px solid var(--border);padding:14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.delete-button{background:#481c2b;color:#ff9baa;border:0;padding:9px 12px;border-radius:6px}
+footer{border-top:1px solid var(--border);padding:25px 0;color:var(--muted);font-size:11px;letter-spacing:2px}
+footer span{color:var(--purple)}[hidden]{display:none!important}
+@media(max-width:550px){.app{padding:0 16px}.welcome{padding:45px 0 30px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.thumbnail{font-size:38px}.card-info{padding:10px}.editor{padding:14px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+<a class="brand" href="#" onclick="showHome();return false">GraphCalc<span>X</span></a>
+<span class="eyebrow">PUBLIC ARCADE</span>
+</header>
+<main>
+<section id="home">
+<div class="welcome"><p class="eyebrow">YOUR PERSONAL ARCADE</p><h1>Game Library<span>.</span></h1><p class="subtitle">Pick a game. Jump right in.</p></div>
+<div class="gallery-heading"><h2>All Games</h2><span id="gameCount">0 games</span></div>
+<div id="gallery" class="gallery"></div>
+<p id="emptyMessage" class="empty" hidden>No games yet. Click Add Game to get started!</p>
+</section>
+<section id="player" hidden>
+<button class="back-button" onclick="showHome()">← Back to games</button>
+<div class="player-heading"><div><p class="eyebrow">NOW PLAYING</p><h1 id="playingTitle">Game</h1></div><button class="admin-button" onclick="fullscreenGame()">⛶ Fullscreen</button></div>
+<div class="game-frame"><iframe id="gameFrame" title="Game player" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen"></iframe></div>
+</section>
+<section id="admin" hidden>
+<button class="back-button" onclick="showHome()">← Back to library</button>
+<div class="welcome"><p class="eyebrow">GAME MANAGEMENT</p><h1>Add a game<span>.</span></h1><p class="subtitle">Paste your own game code and add it to your arcade.</p></div>
+<div class="editor">
+<label for="gameName">Game name</label><input id="gameName" placeholder="Example: Space Adventure">
+<label for="gameThumb">Thumbnail image URL (optional)</label><input id="gameThumb" placeholder="https://example.com/image.png">
+<p class="editor-note">Leave the thumbnail blank to use a purple game thumbnail.</p>
+<label for="gameHTML">HTML code</label><textarea id="gameHTML" spellcheck="false" placeholder="Paste your game's HTML here..."></textarea>
+<label for="gameCSS">CSS code</label><textarea id="gameCSS" spellcheck="false" placeholder="Paste your game's CSS here..."></textarea>
+<label for="gameJS">JavaScript code</label><textarea id="gameJS" spellcheck="false" placeholder="Paste your game's JavaScript here..."></textarea>
+<div class="editor-actions"><button class="admin-button" onclick="addGame()">Save Game</button><button class="secondary-button" onclick="clearEditor()">Clear</button></div>
+<p id="saveMessage" class="save-message" aria-live="polite"></p>
+</div>
+<div class="manage-heading"><h2>Manage games</h2><p>Remove games from your library here.</p></div><div id="manageList" class="manage-list"></div>
+</section>
+</main>
+<footer>GRAPHCALCX <span>·</span> YOUR ARCADE</footer>
+</div>
+<script>
+const STORAGE_KEY="graphcalcx_games_v1";
+const starterGame={
+id:"starter-neon-dodge",name:"Neon Dodge",emoji:"⚡",thumbnail:"",
+html:`<div class="game"><h1>NEON DODGE</h1><p>Move with the arrow keys. Avoid the falling blocks!</p><div id="arena"><div id="player"></div></div><h2 id="score">Score: 0</h2><button onclick="startGame()">Start / Restart</button></div>`,
+css:`body{margin:0;background:#100d18;color:white;font-family:Arial;text-align:center}.game{padding:15px}#arena{width:min(90%,400px);height:300px;background:#21152f;border:2px solid #a855f7;margin:15px auto;position:relative;overflow:hidden}#player{position:absolute;bottom:10px;left:180px;width:30px;height:30px;background:#c084fc;border-radius:6px}.enemy{position:absolute;width:25px;height:25px;background:#ff497c;border-radius:5px;top:0}button{background:#a855f7;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer}`,
+js:`let score=0,running=false,playerX=180,animation,lastSpawn=0,enemies=[];const arena=document.getElementById("arena"),player=document.getElementById("player");document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")playerX-=20;if(e.key==="ArrowRight")playerX+=20;playerX=Math.max(0,Math.min(arena.clientWidth-30,playerX));player.style.left=playerX+"px"});function startGame(){cancelAnimationFrame(animation);enemies.forEach(enemy=>enemy.el.remove());enemies=[];score=0;running=true;playerX=arena.clientWidth/2-15;player.style.left=playerX+"px";document.getElementById("score").textContent="Score: 0";lastSpawn=0;loop(0)}function loop(time){if(!running)return;if(time-lastSpawn>650){const el=document.createElement("div");el.className="enemy";const x=Math.random()*(arena.clientWidth-25);el.style.left=x+"px";arena.appendChild(el);enemies.push({el,x,y:0});lastSpawn=time}enemies=enemies.filter(enemy=>{enemy.y+=3;enemy.el.style.top=enemy.y+"px";const hit=enemy.y+25>260&&enemy.y<290&&enemy.x<playerX+30&&enemy.x+25>playerX;if(hit){running=false;document.getElementById("score").textContent="Game Over! Final score: "+score;enemy.el.remove();return false}if(enemy.y>arena.clientHeight){enemy.el.remove();score++;document.getElementById("score").textContent="Score: "+score;return false}return true});if(running)animation=requestAnimationFrame(loop)}`
+};
+let games=loadGames(),currentGame=null;
+function loadGames(){try{const saved=localStorage.getItem(STORAGE_KEY);return saved?JSON.parse(saved):[starterGame]}catch{return [starterGame]}}
+function saveGames(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(games));return true}catch{alert("Could not save. Browser storage may be full or unavailable.");return false}}
+function renderGallery(){const gallery=document.getElementById("gallery");gallery.innerHTML="";document.getElementById("gameCount").textContent=games.length+(games.length===1?" game":" games");document.getElementById("emptyMessage").hidden=games.length!==0;games.forEach(game=>{const card=document.createElement("article");card.className="game-card";const thumb=document.createElement("div");thumb.className="thumbnail";if(game.thumbnail){const img=document.createElement("img");img.src=game.thumbnail;img.alt=game.name+" thumbnail";img.onerror=()=>{thumb.innerHTML="";thumb.textContent=game.emoji||"🎮"};thumb.appendChild(img)}else thumb.textContent=game.emoji||"🎮";const info=document.createElement("div");info.className="card-info";const title=document.createElement("h3");title.textContent=game.name;const play=document.createElement("button");play.className="play-button";play.textContent="▶ Play Game";play.onclick=()=>playGame(game.id);info.append(title,play);card.append(thumb,info);gallery.appendChild(card)});renderManageList()}
+function showHome(){document.getElementById("home").hidden=false;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("gameFrame").srcdoc="";currentGame=null}
+function toggleAdmin(){document.getElementById("home").hidden=true;document.getElementById("player").hidden=true;document.getElementById("admin").hidden=false;renderManageList()}
+function playGame(id){const game=games.find(g=>g.id===id);if(!game)return;currentGame=game;document.getElementById("home").hidden=true;document.getElementById("admin").hidden=true;document.getElementById("player").hidden=false;document.getElementById("playingTitle").textContent=game.name;const safeCSS=game.css.replace(/<\/style/gi,"<\\/style");const safeJS=game.js.replace(/<\/script/gi,"<\\/script");document.getElementById("gameFrame").srcdoc=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${safeCSS}</style></head><body>${game.html}<script>${safeJS}<\/script></body></html>`}
+function fullscreenGame(){const frame=document.getElementById("gameFrame");if(frame.requestFullscreen)frame.requestFullscreen()}
+function addGame(){const name=document.getElementById("gameName").value.trim(),html=document.getElementById("gameHTML").value,css=document.getElementById("gameCSS").value,js=document.getElementById("gameJS").value,thumbnail=document.getElementById("gameThumb").value.trim(),message=document.getElementById("saveMessage");if(!name){message.textContent="Please enter a game name.";return}if(!html&&!js){message.textContent="Please paste some HTML or JavaScript game code.";return}if(thumbnail&&!/^https?:\/\//i.test(thumbnail)){message.textContent="Thumbnail must be an HTTP or HTTPS image URL.";return}const game={id:"game-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name,thumbnail,emoji:"🎮",html,css,js};games.push(game);if(!saveGames()){games.pop();return}renderGallery();clearEditor();document.getElementById("saveMessage").textContent="Game successfully added!"}
+function clearEditor(){["gameName","gameThumb","gameHTML","gameCSS","gameJS"].forEach(id=>document.getElementById(id).value="");document.getElementById("saveMessage").textContent=""}
+function renderManageList(){const list=document.getElementById("manageList");list.innerHTML="";games.forEach(game=>{const item=document.createElement("div");item.className="manage-item";const name=document.createElement("strong");name.textContent=game.name;const remove=document.createElement("button");remove.className="delete-button";remove.textContent="Remove";remove.onclick=()=>{if(!confirm("Remove "+game.name+" from your library?"))return;const previous=games;games=games.filter(g=>g.id!==game.id);if(!saveGames()){games=previous;return}renderGallery()};item.append(name,remove);list.appendChild(item)})}
+renderGallery();showHome();
+</script>
+</body>
+</html>
