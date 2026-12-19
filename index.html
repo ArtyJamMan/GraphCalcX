@@ -122,11 +122,25 @@ footer span{color:var(--purple)}[hidden]{display:none!important}
   <p>Loading registered sports...</p>
 </div>
 
-  <div id="sportsStudioMessage" class="editor-note">
-    Choose a sport to begin.
+ <div id="sportsStudioMessage" class="editor-note">
+  Choose a sport to begin.
+</div>
+
+<div id="sportConfiguration" hidden>
+  <h2 id="selectedSportName">Configure Sport</h2>
+  <label for="gameModeSelect">Choose Game Mode</label>
+  <select id="gameModeSelect">
+    <option value="">Select a game mode</option>
+  </select>
+  <button class="admin-button" onclick="createConfiguredGame()">
+    Create Game
+  </button>
+  <div id="gameConfigurationMessage" class="editor-note">
+    Choose a game mode to continue.
   </div>
 </div>
 
+</div>
 </section>
 </main>
 <footer>GRAPHCALCX <span>·</span> YOUR ARCADE</footer>
@@ -210,8 +224,27 @@ function openGameManager(){
   document.getElementById("managementPanel").hidden=false;
 }
 function selectSport(sport){
+  const definition = GCXSportsEngine.getSport(sport);
+
+  if (!definition) return;
+
   document.getElementById("sportsStudioMessage").textContent =
-    "You selected " + sport + ". The " + sport + " game template is coming soon!";
+    "You selected " + definition.name;
+
+  document.getElementById("sportConfiguration").hidden = false;
+  document.getElementById("selectedSportName").textContent =
+    definition.name + " Configuration";
+
+  const modeSelect = document.getElementById("gameModeSelect");
+
+  modeSelect.innerHTML = '<option value="">Select a game mode</option>';
+
+  definition.gameModes.forEach(mode => {
+    const option = document.createElement("option");
+    option.value = mode;
+    option.textContent = mode;
+    modeSelect.appendChild(option);
+  });
 }
   function loadSportsRegistry(){
   const grid = document.getElementById("sportsRegistryGrid");
