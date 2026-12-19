@@ -353,5 +353,6 @@ function renderManageList(){
 auth.onAuthStateChanged(user=>{adminUser=isAdmin(user)?user:null;updateAdminPanel();if(user&&!isAdmin(user))auth.signOut();});
 subscribeToGames();renderGallery();showHome();
 </script>
+  <script src="sports-engine.js"></script>
 </body>
 </html>
