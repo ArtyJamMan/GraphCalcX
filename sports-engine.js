@@ -1,10 +1,10 @@
+
 /* =====================================
    GRAPHCALCX SPORTS ENGINE
    Expandable Sports Registry
 ===================================== */
 
 const GCXSportsEngine = (() => {
-
   const sports = new Map();
   const modules = new Map();
 
@@ -14,7 +14,7 @@ const GCXSportsEngine = (() => {
       throw new Error("Every sport needs an ID and name.");
     }
 
-    const id = definition.id.trim().toLowerCase();
+    const id = String(definition.id).trim().toLowerCase();
 
     if (sports.has(id)) {
       throw new Error("This sport is already registered.");
@@ -32,7 +32,8 @@ const GCXSportsEngine = (() => {
 
   // Find a registered sport
   function getSport(id) {
-    return sports.get(String(id).toLowerCase()) || null;
+    if (!id) return null;
+    return sports.get(String(id).trim().toLowerCase()) || null;
   }
 
   // List every registered sport
@@ -64,32 +65,34 @@ const GCXSportsEngine = (() => {
   function listModules(type) {
     return Array.from(modules.get(type)?.values() || []);
   }
-// Create a game from a registered sport
-function createGame(config) {
-  if (!config || !config.sportId || !config.mode) {
-    throw new Error("A sport and game mode are required.");
+
+  // Create a game from a registered sport
+  function createGame(config) {
+    if (!config || !config.sportId || !config.mode) {
+      throw new Error("A sport and game mode are required.");
+    }
+
+    const sport = getSport(config.sportId);
+
+    if (!sport) {
+      throw new Error("Sport not found.");
+    }
+
+    if (!sport.gameModes || !sport.gameModes.includes(config.mode)) {
+      throw new Error("This game mode is not supported.");
+    }
+
+    return {
+      sportId: sport.id,
+      sportName: sport.name,
+      mode: config.mode,
+      teams: config.teams || [],
+      settings: config.settings || {},
+      status: "ready",
+      createdAt: Date.now()
+    };
   }
 
-  const sport = getSport(config.sportId);
-
-  if (!sport) {
-    throw new Error("Sport not found.");
-  }
-
-  if (!sport.gameModes.includes(config.mode)) {
-    throw new Error("This game mode is not supported.");
-  }
-
-  return {
-    sportId: sport.id,
-    sportName: sport.name,
-    mode: config.mode,
-    teams: config.teams || [],
-    settings: config.settings || {},
-    status: "ready",
-    createdAt: Date.now()
-  };
-}
   // Create a custom sport template
   function createCustomSport(config) {
     return registerSport({
@@ -107,8 +110,8 @@ function createGame(config) {
     createGame,
     createCustomSport
   };
-
 })();
+
 // Built-in sport: Basketball
 GCXSportsEngine.registerSport({
   id: "basketball",
@@ -125,8 +128,9 @@ GCXSportsEngine.registerSport({
     timed: true
   }
 });
-// Built-in custom sport: Dodgeball
-GCXSportsEngine.registerSport({
+
+// Custom sport: Dodgeball
+GCXSportsEngine.createCustomSport({
   id: "dodgeball",
   name: "Dodgeball",
   category: "team sport",
@@ -136,4 +140,6 @@ GCXSportsEngine.registerSport({
     timed: true
   }
 });
+
+// Make the engine available to the website
 window.GCXSportsEngine = GCXSportsEngine;
