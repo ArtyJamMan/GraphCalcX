@@ -64,7 +64,32 @@ const GCXSportsEngine = (() => {
   function listModules(type) {
     return Array.from(modules.get(type)?.values() || []);
   }
+// Create a game from a registered sport
+function createGame(config) {
+  if (!config || !config.sportId || !config.mode) {
+    throw new Error("A sport and game mode are required.");
+  }
 
+  const sport = getSport(config.sportId);
+
+  if (!sport) {
+    throw new Error("Sport not found.");
+  }
+
+  if (!sport.gameModes.includes(config.mode)) {
+    throw new Error("This game mode is not supported.");
+  }
+
+  return {
+    sportId: sport.id,
+    sportName: sport.name,
+    mode: config.mode,
+    teams: config.teams || [],
+    settings: config.settings || {},
+    status: "ready",
+    createdAt: Date.now()
+  };
+}
   // Create a custom sport template
   function createCustomSport(config) {
     return registerSport({
@@ -79,6 +104,7 @@ const GCXSportsEngine = (() => {
     listSports,
     registerModule,
     listModules,
+    createGame,
     createCustomSport
   };
 
