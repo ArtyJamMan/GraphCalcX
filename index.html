@@ -1044,7 +1044,13 @@ function renderSavedSportsGames() {
 
     const actions = document.createElement("div");
     actions.className = "manage-item-actions";
+const play = document.createElement("button");
+play.className = "admin-button";
+play.textContent = "▶ Play";
 
+play.onclick = () => playSavedSportsGame(game);
+
+actions.appendChild(play);
     const remove = document.createElement("button");
     remove.className = "delete-button";
     remove.textContent = "Delete";
@@ -1073,7 +1079,57 @@ function renderSavedSportsGames() {
     list.appendChild(item);
   });
 }
+/* =====================================
+   PLAY SAVED SPORTS GAME
+===================================== */
 
+function playSavedSportsGame(game) {
+  if (!isAdmin()) {
+    alert("Admin sign-in required.");
+    return;
+  }
+
+  if (!window.GCXSportsEngine) {
+    alert("The sports engine could not be loaded.");
+    return;
+  }
+
+  if (game.sportId !== "basketball") {
+    alert("Playable gameplay is currently available for Basketball.");
+    return;
+  }
+
+  if (game.mode !== "1v1") {
+    alert("The first playable version supports 1v1 Basketball. Please create and save a 1v1 configuration.");
+    return;
+  }
+
+  try {
+    const playableHTML = GCXSportsEngine.createPlayableDocument({
+      sportId: game.sportId,
+      mode: game.mode,
+      playerName: "YOU",
+      opponentName: "CPU",
+      duration: 60
+    });
+
+    document.getElementById("home").hidden = true;
+    document.getElementById("admin").hidden = true;
+    document.getElementById("player").hidden = false;
+
+    document.getElementById("playingTitle").textContent =
+      game.sportName + " " + game.mode;
+
+    const frame = document.getElementById("gameFrame");
+
+    frame.removeAttribute("src");
+    frame.srcdoc = playableHTML;
+
+  } catch (error) {
+    console.error("Could not launch sports game:", error);
+    alert("Could not launch game: " + error.message);
+  }
+}
 /* =====================================
    GAME LIBRARY
 ===================================== */
